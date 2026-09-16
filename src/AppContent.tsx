@@ -13,11 +13,11 @@ import LanguagePicker from './components/language/LanguagePicker';
 import GuideDetail from './components/tour/MainApp';
 import useAppContent from './useAppContente';
 import {useAuth} from './context/AuthContext';
-import {Button } from '@react-navigation/elements';
-import LoginScreen from './features/login/LoginScreen';
+import {useCities} from './context/CitiesContext';
 import { CityGuides } from './services/PurchasesService';
 import Login from './components/login/Login';
 import ProfileScreen from './features/Profile/Profile';
+import CreateProfileModal from './features/Profile/CreateProfileModal';
 
 
 export type RootStackParamList = {
@@ -68,6 +68,7 @@ function MainStack() {
 
 function AppContent(): React.JSX.Element {
   const logic = useAppContent();
+  const {needsProfile, reload} = useCities();
 
   if (logic.isLoading || logic.isAuthLoading) {
     return (
@@ -83,6 +84,9 @@ function AppContent(): React.JSX.Element {
         <NavigationContainer>
           {logic.user ? <MainStack /> : <AuthStack />}
         </NavigationContainer>
+        {logic.user && needsProfile ? (
+          <CreateProfileModal onCreated={reload} />
+        ) : null}
       </View>
     </SafeAreaProvider>
   );

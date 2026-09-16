@@ -5,13 +5,18 @@ import React, {
   useEffect,
   useState,
 } from 'react';
-import {fetchPurchasedCities, ICities} from '../services/PurchasesService';
+import {
+  fetchPurchasedCities,
+  ICities,
+  ProfileNotFoundError,
+} from '../services/PurchasesService';
 import {useAuth} from './AuthContext';
 
 type CitiesContextValue = {
   cities: ICities[];
   isLoading: boolean;
   hasError: boolean;
+  needsProfile: boolean;
   reload: () => Promise<void>;
 };
 
@@ -22,6 +27,7 @@ export function CitiesProvider({children}: {children: React.ReactNode}) {
   const [cities, setCities] = useState<ICities[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [needsProfile, setNeedsProfile] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) {
@@ -29,12 +35,18 @@ export function CitiesProvider({children}: {children: React.ReactNode}) {
     }
     setIsLoading(true);
     setHasError(false);
+    setNeedsProfile(false);
     try {
       const citiesWithGuides = await fetchPurchasedCities(user.id, lang);
       setCities(citiesWithGuides);
     } catch (error) {
-      console.error(error);
-      setHasError(true);
+      if (error instanceof ProfileNotFoundError) {
+        console.log('[DEBUG] ProfileNotFoundError -> needsProfile=true');
+        setNeedsProfile(true);
+      } else {
+        console.error('[DEBUG] load() generic error:', error);
+        setHasError(true);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -50,7 +62,8 @@ export function CitiesProvider({children}: {children: React.ReactNode}) {
   }, [user, load]);
 
   return (
-    <CitiesContext.Provider value={{cities, isLoading, hasError, reload: load}}>
+    <CitiesContext.Provider
+      value={{cities, isLoading, hasError, needsProfile, reload: load}}>
       {children}
     </CitiesContext.Provider>
   );

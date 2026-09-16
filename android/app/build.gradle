@@ -82,8 +82,8 @@ android {
         applicationId "com.kuascua"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
-        versionName "0.1.3"
+        versionCode 10
+        versionName "1.2.1"
         manifestPlaceholders = [
             googleMapsApiKey: project.findProperty('GOOGLE_MAPS_API_KEY') ?: '',
         ]

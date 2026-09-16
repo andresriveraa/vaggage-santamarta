@@ -1,9 +1,9 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {
   ActivityIndicator,
   Image,
   Pressable,
-  SectionList,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -12,7 +12,7 @@ import {useCities} from '../../context/CitiesContext';
 import colors from '../../constants/colors';
 import {useAuth} from '../../context/AuthContext';
 import {Link} from '@react-navigation/native';
-import GuideCard from '../GuideCard/GuideCard';
+import GuideStack from '../GuideCard/GuideStack';
 import ProfileIcon from '../icons/ProfileIcon';
 
 const COPY = {
@@ -40,13 +40,13 @@ function GuideList() {
   const {cities, isLoading, hasError, reload} = useCities();
   const copy = COPY[auth.lang];
 
-  const sections = cities
-    .filter(city => city.guides.length > 0)
-    .map(city => ({
-      title: city.name,
-      key: city.id,
-      data: city.guides,
-    }));
+  const citiesWithGuides = cities.filter(city => city.guides.length > 0);
+  const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
+
+  const selectedCity =
+    citiesWithGuides.find(city => city.id === selectedCityId) ??
+    citiesWithGuides[0] ??
+    null;
 
   return (
     <View style={styles.container}>
@@ -80,24 +80,47 @@ function GuideList() {
             <Text style={styles.retryText}>{copy.retry}</Text>
           </Pressable>
         </View>
+      ) : citiesWithGuides.length === 0 || !selectedCity ? (
+        <View style={styles.centerContent}>
+          <Text style={styles.emptyText}>{copy.empty}</Text>
+        </View>
       ) : (
-        <SectionList
-          sections={sections}
-          keyExtractor={guide => guide.id}
-          contentContainerStyle={styles.listContent}
-          stickySectionHeadersEnabled={false}
-          ListEmptyComponent={
-            <View style={styles.centerContent}>
-              <Text style={styles.emptyText}>{copy.empty}</Text>
-            </View>
-          }
-          renderSectionHeader={({section}) => (
-            <Text style={styles.sectionTitle}>{section.title}</Text>
-          )}
-          renderItem={({item}) => (
-            <GuideCard guide={item} pointsLabel={copy.points} />
-          )}
-        />
+        <>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.cityTabs}
+            contentContainerStyle={styles.cityTabsContent}>
+            {citiesWithGuides.map(city => {
+              const isSelected = city.id === selectedCity.id;
+              return (
+                <Pressable
+                  key={city.id}
+                  style={[
+                    styles.cityTab,
+                    isSelected && styles.cityTabSelected,
+                  ]}
+                  onPress={() => setSelectedCityId(city.id)}>
+                  <Text
+                    style={[
+                      styles.cityTabText,
+                      isSelected && styles.cityTabTextSelected,
+                    ]}>
+                    {city.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <View style={styles.stackContainer}>
+            <GuideStack
+              key={selectedCity.id}
+              guides={selectedCity.guides}
+              pointsLabel={copy.points}
+              citySlug={selectedCity.slug}
+            />
+          </View>
+        </>
       )}
     </View>
   );
@@ -144,15 +167,36 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
     marginBottom: 24,
   },
-  listContent: {
+  stackContainer: {
+    flex: 1,
     paddingBottom: 40,
   },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.white.primary,
-    marginBottom: 12,
-    marginTop: 8,
+  cityTabs: {
+    flexGrow: 0,
+    marginBottom: 20,
+  },
+  cityTabsContent: {
+    gap: 10,
+  },
+  cityTab: {
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.15)',
+  },
+  cityTabSelected: {
+    backgroundColor: colors.white.primary,
+    borderColor: colors.white.primary,
+  },
+  cityTabText: {
+    color: 'rgba(255,255,255,0.8)',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  cityTabTextSelected: {
+    color: colors.green.textPrimary,
   },
   centerContent: {
     flex: 1,

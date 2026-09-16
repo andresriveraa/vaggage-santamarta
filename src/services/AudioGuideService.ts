@@ -1,7 +1,7 @@
 import RNFS from 'react-native-fs';
 import Sound from 'react-native-sound';
-import {resolveApiBaseUrl} from './api';
 import type {AppLang} from '../constants/lang';
+import { API_BASE_URL } from '@env';
 
 Sound.setCategory('Playback');
 
@@ -108,7 +108,7 @@ export const fetchAudioGuide = async (
   lang: AppLang,
 ): Promise<AudioGuidePoint[]> => {
   const response = await fetch(
-    `${resolveApiBaseUrl()}/users/${userId}/guides?lng=${lang}&status=completed`,
+    `${API_BASE_URL}/users/${userId}/guides?lng=${lang}&status=completed`,
   );
 
   if (!response.ok) {

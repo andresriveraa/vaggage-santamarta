@@ -5,12 +5,43 @@ import React, {
   useEffect,
   useState,
 } from 'react';
-import {Linking} from 'react-native';
+import {Linking, NativeModules, Platform} from 'react-native';
 import type {Session, User} from '@supabase/supabase-js';
 import {supabase} from '../services/supabaseClient';
 import { AppLang } from '../constants/lang';
 
-const REDIRECT_URL = 'vaggage://auth/callback';
+const REDIRECT_SCHEME = 'vaggage';
+const REDIRECT_URL = `${REDIRECT_SCHEME}://auth/callback`;
+
+type AuthSessionModule = {
+  open: (url: string, callbackScheme: string) => Promise<string | null>;
+};
+const AuthSession: AuthSessionModule | undefined = NativeModules.AuthSession;
+
+async function exchangeUrlForSession(url: string, flowId?: string | null) {
+  const parsed = new URL(url);
+  // Supabase reports OAuth failures as error params, in the query or the hash.
+  const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+  const errorDescription =
+    parsed.searchParams.get('error_description') ??
+    hashParams.get('error_description') ??
+    parsed.searchParams.get('error') ??
+    hashParams.get('error');
+  if (errorDescription) {
+    throw new Error(errorDescription);
+  }
+  const code = parsed.searchParams.get('code');
+  if (!code) {
+    throw new Error(`OAuth redirect missing code param: ${url}`);
+  }
+  const {error} = await supabase.auth.exchangeCodeForSession(
+    code,
+    flowId ? {flowId} : undefined,
+  );
+  if (error) {
+    throw error;
+  }
+}
 
 type AuthContextValue = {
   session: Session | null;
@@ -46,30 +77,19 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
   }, []);
 
   useEffect(() => {
-    const exchangeUrlForSession = (url: string) => {
-      if (!url.startsWith(REDIRECT_URL)) {
+    // Android (and any iOS fallback) returns through the app's URL scheme.
+    const handleUrl = (url: string | null) => {
+      if (!url?.startsWith(REDIRECT_URL)) {
         return;
       }
-      const code = new URL(url).searchParams.get('code');
-      if (!code) {
-        console.log('OAuth redirect missing code param:', url);
-        return;
-      }
-      supabase.auth.exchangeCodeForSession(code).then(({error}) => {
-        if (error) {
-          console.log('Error exchanging OAuth code for session:', error);
-        }
-      });
+      exchangeUrlForSession(url).catch(error =>
+        console.log('Error exchanging OAuth code for session:', error),
+      );
     };
 
-    Linking.getInitialURL().then(url => {
-      if (url) {
-        exchangeUrlForSession(url);
-      }
-    });
-
+    Linking.getInitialURL().then(handleUrl);
     const subscription = Linking.addEventListener('url', ({url}) =>
-      exchangeUrlForSession(url),
+      handleUrl(url),
     );
     return () => subscription.remove();
   }, []);
@@ -82,9 +102,18 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
     if (error) {
       throw error;
     }
-    if (data?.url) {
-      await Linking.openURL(data.url);
+    if (!data?.url) {
+      return;
     }
+    if (Platform.OS === 'ios' && AuthSession) {
+      const callbackUrl = await AuthSession.open(data.url, REDIRECT_SCHEME);
+      // null means the user closed the sheet; stay on the login screen.
+      if (callbackUrl) {
+        await exchangeUrlForSession(callbackUrl, data.flowId);
+      }
+      return;
+    }
+    await Linking.openURL(data.url);
   }, []);
 
   const signOut = useCallback(async () => {
