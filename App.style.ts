@@ -20,7 +20,7 @@ export const stylesApp = StyleSheet.create({
   },
   container: {
     flex: 1,
-    backgroundColor: colors.green.background,
+    backgroundColor: colors.brand.background,
   },
   locationMap: {
     ...StyleSheet.absoluteFill,
@@ -57,7 +57,7 @@ export const stylesApp = StyleSheet.create({
   header: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: colors.green.textSecondary, // Using a visible color if map is light, or check background
+    color: colors.brand.textSecondary, // Using a visible color if map is light, or check background
     textShadowColor: 'rgba(0, 0, 0, 0.75)',
     textShadowOffset: {width: -1, height: 1},
     textShadowRadius: 10,
@@ -74,7 +74,7 @@ export const stylesApp = StyleSheet.create({
     zIndex: 1,
   },
   startButton: {
-    backgroundColor: colors.green.textSecondary,
+    backgroundColor: colors.brand.textSecondary,
     width: '100%',
     height: 56,
     borderRadius: 28, // Circular/Pill shape
@@ -139,13 +139,13 @@ export const stylesApp = StyleSheet.create({
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    color: colors.green.textSecondary,
+    color: colors.brand.textSecondary,
     marginBottom: 2,
   },
   nextStopTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: colors.green.textPrimary,
+    color: colors.brand.textPrimary,
   },
   nextStopMetaRow: {
     flexDirection: 'row',
@@ -155,7 +155,7 @@ export const stylesApp = StyleSheet.create({
   nextStopDistance: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.green.secondary,
+    color: colors.brand.secondary,
   },
   nextStopProgress: {
     fontSize: 14,
@@ -183,7 +183,7 @@ export const stylesApp = StyleSheet.create({
   downloadProgressFill: {
     height: '100%',
     borderRadius: 3,
-    backgroundColor: colors.green.textSecondary,
+    backgroundColor: colors.brand.textSecondary,
   },
   startButtonDisabled: {
     backgroundColor: 'rgba(0,0,0,0.25)',

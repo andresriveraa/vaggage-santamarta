@@ -2,7 +2,6 @@ import React, {useState} from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -10,6 +9,8 @@ import {
 } from 'react-native';
 import {useAuth} from '../../context/AuthContext';
 import colors from '../../constants/colors';
+import fonts from '../../constants/typography';
+import KuascuaLogotype from '../brand/KuascuaLogotype';
 
 const COPY = {
   es: {
@@ -48,11 +49,9 @@ function Login() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <Image
-          source={require('../../../assets/brand/kuascua-logo.png')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
+        <View style={styles.logo}>
+          <KuascuaLogotype width={220} color={colors.palette.white} />
+        </View>
         <Text style={styles.title}>{t.title}</Text>
         <Text style={styles.subtitle}>{t.subtitle}</Text>
       </View>
@@ -66,7 +65,7 @@ function Login() {
           onPress={onGoogleButtonPress}
           disabled={isSigningIn}>
           {isSigningIn ? (
-            <ActivityIndicator size="small" color={colors.green.background} />
+            <ActivityIndicator size="small" color={colors.brand.background} />
           ) : (
             <>
               <Text style={styles.googleIcon}>G</Text>
@@ -83,7 +82,7 @@ function Login() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.green.background,
+    backgroundColor: colors.brand.background,
     justifyContent: 'space-between',
     paddingVertical: 64,
     paddingHorizontal: 32,
@@ -94,21 +93,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logo: {
-    width: 220,
-    height: 100,
-    marginBottom: 28,
+    marginBottom: 36,
   },
   title: {
+    fontFamily: fonts.bold,
     fontSize: 24,
-    fontWeight: '800',
     color: colors.white.primary,
     marginBottom: 10,
     textAlign: 'center',
   },
   subtitle: {
+    fontFamily: fonts.regular,
     fontSize: 15,
     lineHeight: 22,
-    color: 'rgba(255,255,255,0.7)',
+    color: 'rgba(255,255,255,0.85)',
     textAlign: 'center',
     paddingHorizontal: 12,
   },
@@ -121,7 +119,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 56,
     backgroundColor: colors.white.primary,
-    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
@@ -132,7 +129,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   googleButtonPressed: {
-    backgroundColor: colors.white.secondary,
+    backgroundColor: colors.palette.cream,
   },
   googleIcon: {
     fontSize: 20,
@@ -140,14 +137,15 @@ const styles = StyleSheet.create({
     color: '#4285F4',
   },
   googleButtonText: {
+    fontFamily: fonts.medium,
     fontSize: 16,
-    fontWeight: '700',
-    color: '#1C1C1E',
+    color: colors.palette.black,
   },
   disclaimer: {
+    fontFamily: fonts.regular,
     fontSize: 12,
     lineHeight: 16,
-    color: 'rgba(255,255,255,0.5)',
+    color: 'rgba(255,255,255,0.75)',
     textAlign: 'center',
     paddingHorizontal: 20,
   },

@@ -8,70 +8,83 @@ import {
   Text,
   View,
 } from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useCities} from '../../context/CitiesContext';
-import colors from '../../constants/colors';
 import {useAuth} from '../../context/AuthContext';
-import {Link} from '@react-navigation/native';
-import GuideStack from '../GuideCard/GuideStack';
+import colors from '../../constants/colors';
+import fonts from '../../constants/typography';
+import GuideCard from '../GuideCard/GuideCard';
 import ProfileIcon from '../icons/ProfileIcon';
+import type {RootStackParamList} from '../../AppContent';
+
+// Pantalla "Tus guías" (mobile.jpg, último cuadro): pestañas por ciudad y una
+// tarjeta por guía. La foto de perfil abre Perfil y "comenzar" abre el mapa.
 
 const COPY = {
   es: {
-    title: 'Guías disponibles',
-    subtitle: 'Elige una guía para comenzar tu recorrido',
+    title: 'Tus guías',
     empty: 'No hay guías disponibles por ahora.',
     error: 'No se pudieron cargar las guías.',
     retry: 'Reintentar',
-    points: 'puntos',
+    points: 'paradas',
+    start: 'comenzar',
+    profile: 'Perfil',
   },
   en: {
-    title: 'Available guides',
-    subtitle: 'Choose a guide to start your tour',
+    title: 'Your guides',
     empty: 'No guides available right now.',
     error: 'Guides could not be loaded.',
     retry: 'Retry',
     points: 'stops',
+    start: 'start',
+    profile: 'Profile',
   },
 };
 
 function GuideList() {
-  const auth = useAuth();
-
+  const {lang, user} = useAuth();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
   const {cities, isLoading, hasError, reload} = useCities();
-  const copy = COPY[auth.lang];
+  const copy = COPY[lang];
 
   const citiesWithGuides = cities.filter(city => city.guides.length > 0);
   const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
-
   const selectedCity =
     citiesWithGuides.find(city => city.id === selectedCityId) ??
     citiesWithGuides[0] ??
     null;
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Pressable style={styles.langButton} onPress={() => auth.toggleLang()}>
-          <Text style={styles.langButtonText}>
-            {auth.lang === 'es' ? 'EN' : 'ES'}
-          </Text>
-        </Pressable>
-        <Image
-          source={require('../../../assets/brand/kuascua-horizontal-small.png')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-        <Link style={styles.langButton} screen={'Profile'} params={{}}>
-          <ProfileIcon size={18} color={colors.white.primary} />
-        </Link>
-      </View>
+  const avatarUrl: string | undefined =
+    user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture;
 
-      <Text style={styles.title}>{copy.title}</Text>
-      <Text style={styles.subtitle}>{copy.subtitle}</Text>
+  return (
+    <View style={[styles.container, {paddingTop: insets.top + 16}]}>
+      <View style={styles.header}>
+        <Text style={styles.title} accessibilityRole="header">
+          {copy.title}
+        </Text>
+        <Pressable
+          style={styles.avatarButton}
+          onPress={() => navigation.navigate('Profile')}
+          accessibilityRole="button"
+          accessibilityLabel={copy.profile}>
+          {avatarUrl ? (
+            <Image source={{uri: avatarUrl}} style={styles.avatar} />
+          ) : (
+            <View style={[styles.avatar, styles.avatarFallback]}>
+              <ProfileIcon size={20} color={colors.palette.white} />
+            </View>
+          )}
+        </Pressable>
+      </View>
 
       {isLoading ? (
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.white.primary} />
+          <ActivityIndicator size="large" color={colors.palette.blue} />
         </View>
       ) : hasError ? (
         <View style={styles.centerContent}>
@@ -96,11 +109,10 @@ function GuideList() {
               return (
                 <Pressable
                   key={city.id}
-                  style={[
-                    styles.cityTab,
-                    isSelected && styles.cityTabSelected,
-                  ]}
-                  onPress={() => setSelectedCityId(city.id)}>
+                  style={[styles.cityTab, isSelected && styles.cityTabSelected]}
+                  onPress={() => setSelectedCityId(city.id)}
+                  accessibilityRole="tab"
+                  accessibilityState={{selected: isSelected}}>
                   <Text
                     style={[
                       styles.cityTabText,
@@ -112,14 +124,27 @@ function GuideList() {
               );
             })}
           </ScrollView>
-          <View style={styles.stackContainer}>
-            <GuideStack
-              key={selectedCity.id}
-              guides={selectedCity.guides}
-              pointsLabel={copy.points}
-              citySlug={selectedCity.slug}
-            />
-          </View>
+
+          <ScrollView
+            key={selectedCity.id}
+            style={styles.list}
+            contentContainerStyle={[
+              styles.listContent,
+              {paddingBottom: insets.bottom + 32},
+            ]}
+            showsVerticalScrollIndicator={false}>
+            {selectedCity.guides.map((guide, index) => (
+              <GuideCard
+                key={guide.id}
+                guide={guide}
+                citySlug={selectedCity.slug}
+                shape={index % 2 === 0 ? 'trapezoid' : 'house'}
+                pointsLabel={copy.points}
+                startLabel={copy.start}
+                onPress={() => navigation.navigate('MapGuide', {guide})}
+              />
+            ))}
+          </ScrollView>
         </>
       )}
     </View>
@@ -129,74 +154,63 @@ function GuideList() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.green.background,
-    paddingTop: 60,
-    paddingHorizontal: 20,
+    backgroundColor: colors.palette.white,
+    paddingHorizontal: 24,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 24,
-  },
-  logo: {
-    width: 156,
-    height: 56,
-  },
-  langButton: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.3)',
-  },
-  langButtonText: {
-    color: colors.white.primary,
-    fontWeight: '700',
-    fontSize: 14,
+    marginBottom: 20,
   },
   title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: colors.white.primary,
-    marginBottom: 6,
+    fontFamily: fonts.bold,
+    fontSize: 30,
+    color: colors.palette.blue,
   },
-  subtitle: {
-    fontSize: 15,
-    color: 'rgba(255,255,255,0.6)',
-    marginBottom: 24,
+  avatarButton: {
+    borderRadius: 24,
   },
-  stackContainer: {
-    flex: 1,
-    paddingBottom: 40,
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+  },
+  avatarFallback: {
+    backgroundColor: colors.palette.blue,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cityTabs: {
     flexGrow: 0,
     marginBottom: 20,
   },
   cityTabsContent: {
-    gap: 10,
+    gap: 8,
   },
   cityTab: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.15)',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: colors.palette.blue,
+    backgroundColor: colors.palette.white,
   },
   cityTabSelected: {
-    backgroundColor: colors.white.primary,
-    borderColor: colors.white.primary,
+    backgroundColor: colors.palette.blue,
   },
   cityTabText: {
-    color: 'rgba(255,255,255,0.8)',
-    fontWeight: '600',
-    fontSize: 14,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    color: colors.palette.black,
   },
   cityTabTextSelected: {
-    color: colors.green.textPrimary,
+    color: colors.palette.white,
+  },
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    gap: 24,
   },
   centerContent: {
     flex: 1,
@@ -206,21 +220,19 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   emptyText: {
-    color: 'rgba(255,255,255,0.7)',
+    fontFamily: fonts.regular,
+    color: colors.palette.black,
     fontSize: 15,
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 22,
+    backgroundColor: colors.palette.blue,
     paddingHorizontal: 24,
     paddingVertical: 10,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.3)',
   },
   retryText: {
-    color: colors.white.primary,
-    fontWeight: '600',
+    fontFamily: fonts.medium,
+    color: colors.palette.white,
     fontSize: 15,
   },
 });

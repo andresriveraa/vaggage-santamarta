@@ -22,6 +22,11 @@ export interface CityGuides {
   id: string;
   name: string;
   points: IPointsGuide[];
+  // Campos de la tarjeta "Tus guías". Vienen de la tabla `guides` en el idioma
+  // de la app; si la columna no existe o está vacía, la tarjeta la omite.
+  description?: string;
+  category?: string;
+  imageUrl?: string;
 }
 
 export interface ICities {
@@ -48,7 +53,21 @@ interface GuideRow {
   id: string;
   name: string;
   city_id: string;
+  description?: string | null;
+  description_en?: string | null;
+  category?: string | null;
+  category_en?: string | null;
+  image_url?: string | null;
 }
+
+const pickLang = (
+  lang: AppLang,
+  es?: string | null,
+  en?: string | null,
+): string | undefined => {
+  const value = lang === 'en' ? en || es : es || en;
+  return value?.trim() || undefined;
+};
 
 interface AudioTrackRow {
   id: number;
@@ -156,7 +175,9 @@ export const fetchPurchasedCities = async (
 
   const {data: guides, error: guidesError} = await supabase
     .from('guides')
-    .select('id, name, city_id')
+    // `*` y no una lista de columnas: si una columna nueva (descripción,
+    // categoría, imagen) aún no existe en la base, la consulta no falla.
+    .select('*')
     .in('city_id', [...citiesById.keys()])
     .order('name', {ascending: true})
     .returns<GuideRow[]>();
@@ -177,6 +198,9 @@ export const fetchPurchasedCities = async (
       id: guide.id,
       name: guide.name,
       points: pointsByGuideId.get(guide.id) ?? [],
+      description: pickLang(lang, guide.description, guide.description_en),
+      category: pickLang(lang, guide.category, guide.category_en),
+      imageUrl: guide.image_url?.trim() || undefined,
     });
     guidesByCityId.set(guide.city_id, list);
   }

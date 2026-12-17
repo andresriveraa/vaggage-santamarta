@@ -1,26 +1,44 @@
 import React from 'react';
-import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
-import { useAuth } from '../../context/AuthContext';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
+import type {NativeStackScreenProps} from '@react-navigation/native-stack';
+import {useAuth} from '../../context/AuthContext';
+import colors from '../../constants/colors';
+import fonts from '../../constants/typography';
+import type {AppLang} from '../../constants/lang';
+import KuascuaLogotype from '../brand/KuascuaLogotype';
+import {isOnboardingCompleted, saveLang} from '../../useAppContente';
+import type {RootStackParamList} from '../../AppContent';
 
-function LanguagePicker() {
+type Props = NativeStackScreenProps<RootStackParamList, 'LngSelect'>;
+
+function LanguagePicker({navigation}: Props) {
   const {setLang} = useAuth();
+
+  const onSelect = async (lang: AppLang) => {
+    setLang(lang);
+    await saveLang(lang);
+    // Primera vez: el onboarding va justo después de elegir idioma.
+    navigation.replace((await isOnboardingCompleted()) ? 'Login' : 'Onboarding');
+  };
 
   return (
     <View style={styles.container}>
-      <Image
-        source={require('../../../assets/brand/kuascua-logo.png')}
-        style={styles.logo}
-        resizeMode="contain"
-      />
+      <KuascuaLogotype width={200} color={colors.palette.white} />
       <Text style={styles.title}>Selecciona tu idioma</Text>
       <Text style={styles.subtitle}>Choose your language</Text>
       <View style={styles.buttons}>
-        <Pressable style={styles.button} onPress={() => setLang('es')}>
-          <Text style={styles.flag}>ES</Text>
-          <Text style={styles.langName}>Espanol</Text>
+        <Pressable
+          style={({pressed}) => [styles.button, pressed && styles.buttonPressed]}
+          onPress={() => onSelect('es')}
+          accessibilityRole="button">
+          <Text style={styles.code}>ES</Text>
+          <Text style={styles.langName}>Español</Text>
         </Pressable>
-        <Pressable style={styles.button} onPress={() => setLang('en')}>
-          <Text style={styles.flag}>EN</Text>
+        <Pressable
+          style={({pressed}) => [styles.button, pressed && styles.buttonPressed]}
+          onPress={() => onSelect('en')}
+          accessibilityRole="button">
+          <Text style={styles.code}>EN</Text>
           <Text style={styles.langName}>English</Text>
         </Pressable>
       </View>
@@ -31,51 +49,48 @@ function LanguagePicker() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#13402B',
+    backgroundColor: colors.palette.blue,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 40,
   },
-  logo: {
-    width: 100,
-    height: 100,
-    marginBottom: 40,
-  },
   title: {
+    marginTop: 48,
+    fontFamily: fonts.bold,
     fontSize: 24,
-    fontWeight: 'bold',
-    color: 'white',
+    color: colors.palette.white,
     marginBottom: 8,
   },
   subtitle: {
+    fontFamily: fonts.regular,
     fontSize: 16,
-    color: 'rgba(255,255,255,0.6)',
+    color: 'rgba(255,255,255,0.75)',
     marginBottom: 40,
   },
   buttons: {
     flexDirection: 'row',
-    gap: 20,
+    gap: 16,
   },
   button: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 16,
-    paddingVertical: 24,
-    paddingHorizontal: 32,
+    backgroundColor: colors.palette.white,
+    paddingVertical: 22,
+    paddingHorizontal: 28,
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.3)',
     minWidth: 130,
   },
-  flag: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: 'white',
-    marginBottom: 8,
+  buttonPressed: {
+    backgroundColor: colors.palette.cream,
+  },
+  code: {
+    fontFamily: fonts.bold,
+    fontSize: 26,
+    color: colors.palette.blue,
+    marginBottom: 6,
   },
   langName: {
+    fontFamily: fonts.medium,
     fontSize: 16,
-    color: 'rgba(255,255,255,0.8)',
-    fontWeight: '600',
+    color: colors.palette.black,
   },
 });
 

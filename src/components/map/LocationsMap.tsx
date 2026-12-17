@@ -223,7 +223,7 @@ const   LocationsMap = ({
                 {isDownloadingSelected && (
                   <ActivityIndicator
                     size="small"
-                    color={colors.green.textSecondary}
+                    color={colors.brand.textSecondary}
                     style={styles.downloadSpinner}
                   />
                 )}
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   closeButtonText: {
     fontSize: 18,
     fontWeight: '600',
-    color: colors.green.textPrimary,
+    color: colors.brand.textPrimary,
     marginTop: -1,
   },
   detailHeader: {
@@ -304,14 +304,14 @@ const styles = StyleSheet.create({
   detailTitle: {
     fontSize: 19,
     fontWeight: 'bold',
-    color: colors.green.textPrimary,
+    color: colors.brand.textPrimary,
   },
   visitedBadge: {
     marginTop: 4,
     alignSelf: 'flex-start',
     fontSize: 12,
     fontWeight: '600',
-    color: colors.green.secondary,
+    color: colors.brand.secondary,
     backgroundColor: 'rgba(22, 115, 45, 0.12)',
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.green.textSecondary,
+    backgroundColor: colors.brand.textSecondary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 10,
     borderWidth: 1.5,
-    borderColor: colors.green.textSecondary,
+    borderColor: colors.brand.textSecondary,
   },
   downloadButtonDisabled: {
     borderColor: colors.white.secondary,
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   downloadButtonText: {
-    color: colors.green.textSecondary,
+    color: colors.brand.textSecondary,
     fontWeight: '600',
     fontSize: 14,
   },
