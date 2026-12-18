@@ -16,6 +16,9 @@ import BackArrowIcon from '../icons/BackArrowIcon';
 import DownloadIcon from '../icons/DownloadIcon';
 import KuascuaSymbol from '../brand/KuascuaSymbol';
 import colors from '../../constants/colors';
+import useWalkingNavigation from '../../hooks/useWalkingNavigation';
+import NavigationBanner from '../navigation/NavigationBanner';
+import {formatDistance, minutesFrom} from '../../services/navigation/routeProgress';
 // Referencia estable: pasar `[]` inline en cada render cambiaría de
 // identidad y dispararía de nuevo el efecto que arma las paradas.
 
@@ -39,6 +42,9 @@ const COPY: Record<
     downloadError: string;
     audioMissing: (withAudio: number, total: number) => string;
     playing: string;
+    walkingEta: (distance: string, minutes: number) => string;
+    farAway: (distance: string) => string;
+    getThere: string;
   }
 > = {
   es: {
@@ -61,6 +67,9 @@ const COPY: Record<
     audioMissing: (withAudio, total) =>
       `${withAudio} de ${total} paradas tienen audio`,
     playing: 'Reproduciendo…',
+    walkingEta: (distance, minutes) => `${distance} · ${minutes} min a pie`,
+    farAway: distance => `A ${distance}: muy lejos para ir caminando`,
+    getThere: 'Cómo llegar',
   },
   en: {
     nextStop: 'Next stop',
@@ -82,6 +91,9 @@ const COPY: Record<
     audioMissing: (withAudio, total) =>
       `${withAudio} of ${total} stops have audio`,
     playing: 'Playing…',
+    walkingEta: (distance, minutes) => `${distance} · ${minutes} min walk`,
+    farAway: distance => `${distance} away: too far to walk`,
+    getThere: 'Get there',
   },
 };
 
@@ -89,6 +101,29 @@ const COPY: Record<
 function GuideDetail() {
   const {state, actions} = useMainHook();
   const t = COPY[state.lang];
+  const navTarget = state.isGuideActive ? state.guidanceTarget : null;
+  const nav = useWalkingNavigation({
+    position: state.currentPosition,
+    target: navTarget,
+    lang: state.lang,
+    narrationPlaying: state.isAudioBusy,
+  });
+  const isWalkingNav = navTarget !== null && nav.mode === 'walking';
+  const isFarNav = navTarget !== null && nav.mode === 'far';
+
+  // Lo que se muestra bajo el nombre de la parada: con ruta, lo que falta por
+  // calles y el tiempo a pie; sin ella, la distancia en línea recta.
+  let distanceLabel: string | null = null;
+  if (isWalkingNav && nav.remainingMeters !== null && nav.remainingSeconds !== null) {
+    distanceLabel = t.walkingEta(
+      formatDistance(nav.remainingMeters, state.lang),
+      minutesFrom(nav.remainingSeconds),
+    );
+  } else if (isFarNav && state.distanceToTarget !== null) {
+    distanceLabel = t.farAway(formatDistance(state.distanceToTarget, state.lang));
+  } else if (state.distanceToTarget !== null) {
+    distanceLabel = t.metersAway(roundDistance(state.distanceToTarget));
+  }
 
   return (
     <SafeAreaView style={stylesApp.flex1} edges={[]}>
@@ -96,7 +131,9 @@ function GuideDetail() {
         <LocationsMap
           currentPosition={state.currentPosition ?? undefined}
           storyLocations={state.storyLocations}
-          targetLocation={state.isGuideActive ? state.guidanceTarget : null}
+          targetLocation={navTarget}
+          routeCoords={nav.routeCoords}
+          isNavigating={isWalkingNav && nav.routeCoords !== null}
           lang={state.lang}
           onGuideToLocation={actions.guideToLocation}
           audioPoints={state.audioPoints}
@@ -111,13 +148,26 @@ function GuideDetail() {
       <Pressable style={styles.backButton} onPress={actions.onBack}>
         <BackArrowIcon size={22} color={colors.brand.textPrimary} />
       </Pressable>
-      <View style={styles.overlaysLayer}>
-        {/* Top Overlay: Back + Branding */}
-        <View style={stylesApp.topOverlay} pointerEvents="box-none">
-          <View style={styles.logo}>
-            <KuascuaSymbol height={52} />
+      <View style={styles.overlaysLayer} pointerEvents="box-none">
+        {/* Top Overlay: Back + Branding, o la próxima maniobra al navegar */}
+        {isWalkingNav ? (
+          <View style={styles.bannerContainer} pointerEvents="box-none">
+            <NavigationBanner
+              lang={state.lang}
+              status={nav.status}
+              maneuver={nav.maneuver}
+              muted={nav.muted}
+              onToggleMute={nav.toggleMute}
+              onRetry={nav.retry}
+            />
           </View>
-        </View>
+        ) : (
+          <View style={stylesApp.topOverlay} pointerEvents="box-none">
+            <View style={styles.logo}>
+              <KuascuaSymbol height={52} />
+            </View>
+          </View>
+        )}
 
         {/* Bottom Overlay: Controls */}
         <View style={stylesApp.bottomOverlay} pointerEvents="box-none">
@@ -134,16 +184,19 @@ function GuideDetail() {
                 {state.isAudioBusy ? (
                   <Text style={stylesApp.nextStopDistance}>{t.playing}</Text>
                 ) : (
-                  state.distanceToTarget !== null && (
-                    <Text style={stylesApp.nextStopDistance}>
-                      {t.metersAway(roundDistance(state.distanceToTarget))}
-                    </Text>
+                  distanceLabel !== null && (
+                    <Text style={stylesApp.nextStopDistance}>{distanceLabel}</Text>
                   )
                 )}
                 <Text style={stylesApp.nextStopProgress}>
                   {t.stopsOf(state.playedCount, state.totalCount)}
                 </Text>
               </View>
+              {isFarNav && (
+                <Pressable style={styles.getThereButton} onPress={nav.openExternal}>
+                  <Text style={styles.getThereText}>{t.getThere}</Text>
+                </Pressable>
+              )}
             </View>
           )}
 
@@ -259,6 +312,27 @@ const styles = StyleSheet.create({
   // o taparía el mapa que queda detrás.
   overlaysLayer: {
     flex: 1,
+  },
+  // Deja libre la esquina del botón de volver.
+  bannerContainer: {
+    position: 'absolute',
+    top: 52,
+    left: 72,
+    right: 16,
+    zIndex: 1,
+  },
+  getThereButton: {
+    marginTop: 10,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.brand.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  getThereText: {
+    color: 'white',
+    fontWeight: '700',
+    fontSize: 15,
   },
   logo: {
     top: 12,

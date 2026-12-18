@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { GeoPosition } from 'react-native-geolocation-service';
 import type { StoryLocation } from '../../services/AirtableService';
 import type { CachedAudioGuidePoint } from '../../services/AudioGuideService';
 import type { AppLang } from '../../constants/lang';
 import colors from '../../constants/colors';
+import type { Coords } from '../../services/guidance';
 
 const DETAIL_STRINGS: Record<AppLang, {
   visited: string;
@@ -15,6 +16,7 @@ const DETAIL_STRINGS: Record<AppLang, {
   downloading: string;
   guideHere: string;
   guidingHere: string;
+  recenter: string;
 }> = {
   es: {
     visited: 'Visitado',
@@ -24,6 +26,7 @@ const DETAIL_STRINGS: Record<AppLang, {
     downloading: 'Descargando…',
     guideHere: 'Guíame aquí',
     guidingHere: 'Guiándote aquí…',
+    recenter: 'Recentrar',
   },
   en: {
     visited: 'Visited',
@@ -33,6 +36,7 @@ const DETAIL_STRINGS: Record<AppLang, {
     downloading: 'Downloading…',
     guideHere: 'Guide me here',
     guidingHere: 'Guiding you here…',
+    recenter: 'Re-center',
   },
 };
 
@@ -56,7 +60,16 @@ interface LocationsMapProps {
   onPlayPreview?: (location: StoryLocation) => void;
   onStopPreview?: () => void;
   onDownloadPreview?: (location: StoryLocation) => void;
+  /** Ruta a pie que falta por recorrer (desde la posición del usuario). */
+  routeCoords?: Coords[] | null;
+  /** Navegación a pie en curso: la cámara sigue al usuario como en Maps. */
+  isNavigating?: boolean;
 }
+
+// Velocidad (m/s) por debajo de la cual el rumbo del GPS es ruido: quieto, el
+// mapa no debe girar solo.
+const MIN_SPEED_FOR_HEADING = 0.5;
+const ROUTE_COLOR = colors.brand.primary;
 
 const   LocationsMap = ({
   currentPosition,
@@ -70,12 +83,61 @@ const   LocationsMap = ({
   onPlayPreview,
   onStopPreview,
   onDownloadPreview,
+  routeCoords = null,
+  isNavigating = false,
 }: LocationsMapProps) => {
   const mapRef = useRef<MapView>(null);
   const hascentered = useRef(false);
   const locations = storyLocations ?? [];
   const [selectedLocation, setSelectedLocation] = useState<StoryLocation | null>(null);
   const t = DETAIL_STRINGS[lang];
+  // La cámara sigue al usuario hasta que él mueve el mapa con el dedo.
+  const [isFollowing, setIsFollowing] = useState(true);
+  const lastHeading = useRef(0);
+  const framedTargetId = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (isNavigating) {
+      setIsFollowing(true);
+    }
+  }, [isNavigating]);
+
+  // Vista de navegación: cerca, inclinada y orientada hacia donde camina.
+  useEffect(() => {
+    if (!isNavigating || !isFollowing || !currentPosition?.coords || !mapRef.current) {
+      return;
+    }
+    const {latitude, longitude, heading, speed} = currentPosition.coords;
+    if (heading != null && heading >= 0 && (speed ?? 0) >= MIN_SPEED_FOR_HEADING) {
+      lastHeading.current = heading;
+    }
+    mapRef.current.animateCamera(
+      {center: {latitude, longitude}, heading: lastHeading.current, pitch: 45, zoom: 18},
+      {duration: 600},
+    );
+  }, [currentPosition, isNavigating, isFollowing]);
+
+  // Sin navegación a pie (objetivo lejano o ruta cargando): encuadrar al
+  // usuario y al objetivo, para que se vea a dónde va y no solo un pin.
+  useEffect(() => {
+    if (isNavigating || !targetLocation || !currentPosition?.coords || !mapRef.current) {
+      if (!targetLocation) {
+        framedTargetId.current = null;
+      }
+      return;
+    }
+    if (framedTargetId.current === targetLocation.id) {
+      return;
+    }
+    framedTargetId.current = targetLocation.id;
+    mapRef.current.fitToCoordinates(
+      [
+        {latitude: currentPosition.coords.latitude, longitude: currentPosition.coords.longitude},
+        {latitude: targetLocation.latitude, longitude: targetLocation.longitude},
+      ],
+      {edgePadding: {top: 160, right: 60, bottom: 280, left: 60}, animated: true},
+    );
+  }, [currentPosition, targetLocation, isNavigating]);
 
   useEffect(() => {
     if (currentPosition?.coords && mapRef.current && !hascentered.current) {
@@ -118,7 +180,13 @@ const   LocationsMap = ({
   return (
     <View style={styles.container}>
       <MapView
+        // Google Maps también en iOS: las rutas de Google Routes solo se
+        // pueden mostrar sobre un mapa de Google (términos de la API).
+        provider={PROVIDER_GOOGLE}
         showsUserLocation
+        showsMyLocationButton={false}
+        toolbarEnabled={false}
+        onPanDrag={() => isNavigating && setIsFollowing(false)}
         ref={mapRef}
         style={styles.map}
         followsUserLocation={false}
@@ -158,7 +226,27 @@ const   LocationsMap = ({
           />
         ))}
 
-        {targetLocation && userCoord && (
+        {routeCoords && routeCoords.length > 1 && (
+          <>
+            {/* Borde blanco debajo: la ruta se lee sobre cualquier calle. */}
+            <Polyline
+              coordinates={routeCoords}
+              strokeColor="white"
+              strokeWidth={10}
+              zIndex={1}
+            />
+            <Polyline
+              coordinates={routeCoords}
+              strokeColor={ROUTE_COLOR}
+              strokeWidth={6}
+              zIndex={2}
+            />
+          </>
+        )}
+
+        {/* Mientras no hay ruta por calles (lejos o cargando), una guía
+            punteada indica la dirección general. */}
+        {!routeCoords && targetLocation && userCoord && (
           <Polyline
             coordinates={[
               userCoord,
@@ -170,6 +258,12 @@ const   LocationsMap = ({
           />
         )}
       </MapView>
+
+      {isNavigating && !isFollowing && (
+        <Pressable style={styles.recenterButton} onPress={() => setIsFollowing(true)}>
+          <Text style={styles.recenterText}>{t.recenter}</Text>
+        </Pressable>
+      )}
 
       {selectedLocation && (
         <View style={styles.detailOverlay} pointerEvents="box-none">
@@ -260,6 +354,26 @@ const styles = StyleSheet.create({
   map: {
     width: '100%',
     height: '100%',
+  },
+  recenterButton: {
+    position: 'absolute',
+    right: 16,
+    bottom: 220,
+    paddingHorizontal: 16,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'white',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    elevation: 5,
+  },
+  recenterText: {
+    color: ROUTE_COLOR,
+    fontWeight: '700',
+    fontSize: 14,
   },
   detailOverlay: {
     ...StyleSheet.absoluteFill,

@@ -551,6 +551,11 @@ const useMainHook = () => {
     guidanceRef.current = {...freshGuidance(), targetId: location.id};
     setManualTargetId(location.id);
     setIsGuideActive(true);
+    // Sin GPS no hay ruta: si el recorrido no había arrancado, "Guíame aquí"
+    // solo pintaba el pin. Guiar implica seguir la posición del usuario.
+    if (watchId === WATCH_ID_INITIAL) {
+      startWatching();
+    }
   };
 
   const onStart = async () => {
