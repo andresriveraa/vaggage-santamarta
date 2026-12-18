@@ -1,24 +1,26 @@
 import React from 'react';
+import {View} from 'react-native';
+import {NavigationContainer} from '@react-navigation/native';
 import {
-  ActivityIndicator,
-  View,
-  Text,
-} from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
-import {createNativeStackNavigator} from '@react-navigation/native-stack';
-import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
+  createNativeStackNavigator,
+  type NativeStackScreenProps,
+} from '@react-navigation/native-stack';
+import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {stylesApp} from '../App.style';
 import GuideList from './components/guides/GuideList';
 import LanguagePicker from './components/language/LanguagePicker';
 import GuideDetail from './components/tour/MainApp';
-import useAppContent from './useAppContente';
-import {useAuth} from './context/AuthContext';
+import Onboarding from './components/onboarding/Onboarding';
+import SplashAnimation from './components/splash/SplashAnimation';
+import useAppContent, {
+  type AuthInitialRoute,
+  markOnboardingCompleted,
+} from './useAppContente';
 import {useCities} from './context/CitiesContext';
-import { CityGuides } from './services/PurchasesService';
+import {CityGuides} from './services/PurchasesService';
 import Login from './components/login/Login';
 import ProfileScreen from './features/Profile/Profile';
 import CreateProfileModal from './features/Profile/CreateProfileModal';
-
 
 export type RootStackParamList = {
   MapGuide: {guide?: CityGuides};
@@ -31,20 +33,21 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+function OnboardingScreen({
+  navigation,
+}: NativeStackScreenProps<RootStackParamList, 'Onboarding'>) {
+  const onFinish = async () => {
+    await markOnboardingCompleted();
+    navigation.replace('Login');
+  };
+  return <Onboarding onFinish={onFinish} />;
+}
 
-const OnboardingScreen = () => (
-  <View>
-    <Text>hello onboarding</Text>
-  </View>
-);
-
-function AuthStack() {
-  const {lang} = useAuth();
-
+function AuthStack({initialRoute}: {initialRoute: AuthInitialRoute}) {
   return (
     <Stack.Navigator
-      initialRouteName={lang ? 'Login' : 'LngSelect'}
-      screenOptions={{headerShown: false}}>
+      initialRouteName={initialRoute}
+      screenOptions={{headerShown: false, animation: 'fade'}}>
       <Stack.Screen name="LngSelect" component={LanguagePicker} />
       <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       <Stack.Screen name="Login" component={Login} />
@@ -69,23 +72,28 @@ function MainStack() {
 function AppContent(): React.JSX.Element {
   const logic = useAppContent();
   const {needsProfile, reload} = useCities();
-
-  if (logic.isLoading || logic.isAuthLoading) {
-    return (
-      <View style={stylesApp.loadingContainer}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  const isReady = !logic.isLoading && !logic.isAuthLoading;
 
   return (
     <SafeAreaProvider>
       <View style={stylesApp.flex1}>
-        <NavigationContainer>
-          {logic.user ? <MainStack /> : <AuthStack />}
-        </NavigationContainer>
-        {logic.user && needsProfile ? (
+        {isReady ? (
+          <NavigationContainer>
+            {logic.user ? (
+              <MainStack />
+            ) : (
+              <AuthStack initialRoute={logic.authInitialRoute} />
+            )}
+          </NavigationContainer>
+        ) : null}
+        {isReady && logic.user && needsProfile ? (
           <CreateProfileModal onCreated={reload} />
+        ) : null}
+        {logic.isSplashVisible ? (
+          <SplashAnimation
+            canFinish={isReady}
+            onFinish={logic.onSplashFinish}
+          />
         ) : null}
       </View>
     </SafeAreaProvider>

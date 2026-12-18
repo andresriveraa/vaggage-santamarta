@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -15,6 +14,8 @@ import LocationsMap from '../map/LocationsMap';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BackArrowIcon from '../icons/BackArrowIcon';
 import DownloadIcon from '../icons/DownloadIcon';
+import KuascuaSymbol from '../brand/KuascuaSymbol';
+import colors from '../../constants/colors';
 // Referencia estable: pasar `[]` inline en cada render cambiaría de
 // identidad y dispararía de nuevo el efecto que arma las paradas.
 
@@ -108,16 +109,14 @@ function GuideDetail() {
       </View>
 
       <Pressable style={styles.backButton} onPress={actions.onBack}>
-        <BackArrowIcon size={22} color="#13402B" />
+        <BackArrowIcon size={22} color={colors.brand.textPrimary} />
       </Pressable>
       <View style={styles.overlaysLayer}>
         {/* Top Overlay: Back + Branding */}
         <View style={stylesApp.topOverlay} pointerEvents="box-none">
-          <Image
-            source={require('../../../assets/brand/kuascua-logo-positivo-small.png')}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+          <View style={styles.logo}>
+            <KuascuaSymbol height={52} />
+          </View>
         </View>
 
         {/* Bottom Overlay: Controls */}
@@ -263,9 +262,10 @@ const styles = StyleSheet.create({
   },
   logo: {
     top: 12,
-
     width: 80,
     height: 80,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   backButton: {
     position: 'absolute',
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   backButtonText: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#13402B',
+    color: colors.brand.textPrimary,
     marginTop: -2,
   },
   buttonContent: {
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   guideBadgeTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#13402B',
+    color: colors.brand.textPrimary,
   },
   guideBadgeCity: {
     fontSize: 11,

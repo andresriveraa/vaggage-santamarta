@@ -1,250 +1,308 @@
-import React, {useState, useRef} from 'react';
+import React, {useRef, useState} from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  Dimensions,
+  ImageSourcePropType,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Pressable,
-  FlatList,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
 } from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import colors from '../../constants/colors';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import fonts from '../../constants/typography';
+import type {AppLang} from '../../constants/lang';
+import {useAuth} from '../../context/AuthContext';
+import KuascuaLogotype from '../brand/KuascuaLogotype';
+import ShapePattern from '../brand/ShapePattern';
+import ShapedImage from '../brand/ShapedImage';
+import type {ShapeName} from '../brand/shapes';
 
-const {width} = Dimensions.get('window');
+// Bienvenida + tres pantallas de onboarding (mobile.jpg, cuadros 2 a 5).
+// Se muestra una sola vez, después de elegir idioma y antes del login.
 
-type Lang = 'es' | 'en';
+type TitlePart = {text: string; light?: boolean};
 
-const SLIDES: Record<Lang, {id: string; title: string; description: string; emoji: string}[]> = {
-  es: [
-    {
-      id: '1',
-      title: 'Tu próximo destino, en audio',
-      description: 'Encuentra audioguías de los mejores lugares en Colombia. Empieza por La Candelaria, en Bogotá.',
-      emoji: '🔍',
-    },
-    {
-      id: '2',
-      title: 'Cada lugar tiene una historia',
-      description: 'Con tu audioguía, accedes a contenido exclusivo sobre la historia, cultura y secretos de cada rincón.',
-      emoji: '🛒',
-    },
-    {
-      id: '3',
-      title: 'Camina. Escucha. Descubre.',
-      description: 'Pon tus audífonos y deja que Vaggage te lleve por los lugares que no aparecen en los mapas.',
-      emoji: '🎧',
-    },
-  ],
-  en: [
-    {
-      id: '1',
-      title: 'Your next destination, in audio',
-      description: 'Find audio guides for the best places in Colombia. Start with La Candelaria, in Bogotá.',
-      emoji: '🔍',
-    },
-    {
-      id: '2',
-      title: 'Every place has a story',
-      description: 'With your audio guide, you get exclusive content about the history, culture, and hidden stories of each spot.',
-      emoji: '🛒',
-    },
-    {
-      id: '3',
-      title: 'Walk. Listen. Discover.',
-      description: 'Put on your headphones and let Vaggage take you to the places maps don\'t show.',
-      emoji: '🎧',
-    },
-  ],
+type Page = {
+  title: TitlePart[];
+  body: string;
+  image?: {source: ImageSourcePropType; shape: ShapeName; ratio: number};
 };
 
-const UI_TEXT: Record<Lang, {skip: string; next: string; start: string}> = {
-  es: {skip: 'Saltar', next: 'Siguiente', start: 'Empezar'},
-  en: {skip: 'Skip', next: 'Next', start: 'Get Started'},
+const IMAGES = {
+  catedral: require('../../../assets/onboarding/catedral.jpg'),
+  retrato: require('../../../assets/onboarding/retrato.jpg'),
+  teatro: require('../../../assets/onboarding/teatro.jpg'),
 };
 
-type SlideItem = {id: string; title: string; description: string; emoji: string};
+const COPY: Record<AppLang, {pages: Page[]; next: string; finish: string}> = {
+  es: {
+    next: 'Siguiente',
+    finish: 'Elegir mi guía',
+    pages: [
+      {
+        title: [{text: 'Entiende '}, {text: 'lo', light: true}, {text: ' que ves'}],
+        body: 'Audioguías en Bogotá que te explican cada lugar mientras lo recorres.',
+      },
+      {
+        title: [{text: 'Elige cómo mirar la ciudad'}],
+        body: 'Cada guía tiene una especialidad, como arquitectura, historia o ingeniería.',
+        image: {source: IMAGES.catedral, shape: 'house', ratio: 0.74},
+      },
+      {
+        title: [{text: 'Camina y escucha'}],
+        body: 'Cuando llegas a una parada, el GPS activa su audio. Tú marcas el ritmo.',
+        image: {source: IMAGES.retrato, shape: 'trapezoid', ratio: 0.66},
+      },
+      {
+        title: [{text: 'Mira de dónde sale'}],
+        body: 'En cada parada puedes consultar las fuentes de lo que escuchas.',
+        image: {source: IMAGES.teatro, shape: 'bowl', ratio: 0.74},
+      },
+    ],
+  },
+  en: {
+    next: 'Next',
+    finish: 'Choose my guide',
+    pages: [
+      {
+        title: [{text: 'Understand '}, {text: 'what', light: true}, {text: ' you see'}],
+        body: 'Audio guides in Bogotá that explain each place as you walk through it.',
+      },
+      {
+        title: [{text: 'Choose how to see the city'}],
+        body: 'Each guide has a specialty, such as architecture, history or engineering.',
+        image: {source: IMAGES.catedral, shape: 'house', ratio: 0.74},
+      },
+      {
+        title: [{text: 'Walk and listen'}],
+        body: 'When you reach a stop, GPS plays its audio. You set the pace.',
+        image: {source: IMAGES.retrato, shape: 'trapezoid', ratio: 0.66},
+      },
+      {
+        title: [{text: 'See where it comes from'}],
+        body: 'At every stop you can check the sources behind what you hear.',
+        image: {source: IMAGES.teatro, shape: 'bowl', ratio: 0.74},
+      },
+    ],
+  },
+};
 
-interface OnboardingProps {
-  lang?: Lang;
+// Bandas de formas de cada pantalla: dos filas arriba y tres abajo.
+const TOP_ROWS: ShapeName[][][] = [
+  [
+    ['trapezoidInverted', 'square', 'trapezoidInverted', 'dome'],
+    ['house', 'diamond', 'bowl', 'circle'],
+  ],
+  [
+    ['arrow', 'dome', 'circle', 'trapezoid'],
+    ['house', 'square', 'diamond', 'bowl'],
+  ],
+  [
+    ['arrow', 'circle', 'dome', 'trapezoidInverted'],
+    ['square', 'bowl', 'house', 'diamond'],
+  ],
+  [
+    ['arrow', 'dome', 'circle', 'square'],
+    ['diamond', 'house', 'trapezoid', 'bowl'],
+  ],
+];
+
+const BOTTOM_ROWS: ShapeName[][][] = [
+  [
+    ['arrow', 'bowl', 'dome', 'square'],
+    ['dome', 'circle', 'trapezoid', 'house'],
+    ['dome', 'trapezoid', 'house', 'diamond'],
+  ],
+  [
+    ['house', 'trapezoid', 'square', 'arrow'],
+    ['bowl', 'square', 'trapezoid', 'circle'],
+    ['dome', 'trapezoid', 'square', 'diamond'],
+  ],
+  [
+    ['square', 'house', 'trapezoid', 'circle'],
+    ['dome', 'square', 'trapezoidInverted', 'bowl'],
+    ['bowl', 'trapezoid', 'house', 'diamond'],
+  ],
+  [
+    ['bowl', 'square', 'house', 'trapezoid'],
+    ['circle', 'trapezoid', 'square', 'dome'],
+    ['dome', 'trapezoid', 'square', 'diamond'],
+  ],
+];
+
+const SIDE_PADDING = 24;
+const PATTERN_GAP = 14;
+const BUTTON_HEIGHT = 50;
+
+type Props = {
   onFinish: () => void;
-}
+};
 
-const Slide = ({item}: {item: SlideItem}) => (
-  <View style={styles.slide}>
-    <Text style={styles.emoji}>{item.emoji}</Text>
-    <Text style={styles.title}>{item.title}</Text>
-    <Text style={styles.description}>{item.description}</Text>
-  </View>
-);
+function Onboarding({onFinish}: Props) {
+  const {lang} = useAuth();
+  const copy = COPY[lang];
+  const {width, height} = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const [pageIndex, setPageIndex] = useState(0);
+  const lastIndex = copy.pages.length - 1;
 
-const Onboarding: React.FC<OnboardingProps> = ({lang = 'es', onFinish}) => {
-  const slides = SLIDES[lang];
-  const ui = UI_TEXT[lang];
-  const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
-  const flatListRef = useRef<FlatList>(null);
+  const patternWidth = width - SIDE_PADDING * 2;
+  const imageWidth = Math.min(width * 0.68, 320);
+  // El botón queda centrado sobre la primera fila de la banda inferior,
+  // como en el diseño. Mismas medidas que calcula ShapePattern.
+  const cellWidth = (patternWidth - PATTERN_GAP * 3) / 4;
+  const rowHeight = cellWidth * 0.78;
+  const bottomRows = 3;
+  const buttonBottom =
+    insets.bottom +
+    (bottomRows - 1) * (rowHeight + PATTERN_GAP) +
+    rowHeight / 2 -
+    BUTTON_HEIGHT / 2;
 
-  const updateCurrentSlideIndex = (e: any) => {
-    const contentOffsetX = e.nativeEvent.contentOffset.x;
-    const currentIndex = Math.round(contentOffsetX / width);
-    setCurrentSlideIndex(currentIndex);
+  const onMomentumEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setPageIndex(Math.round(event.nativeEvent.contentOffset.x / width));
   };
 
-  const goToNextSlide = () => {
-    const nextSlideIndex = currentSlideIndex + 1;
-    if (nextSlideIndex !== slides.length) {
-      const offset = nextSlideIndex * width;
-      flatListRef?.current?.scrollToOffset({offset});
-      setCurrentSlideIndex(nextSlideIndex);
-    } else {
+  const onPressButton = () => {
+    if (pageIndex >= lastIndex) {
       onFinish();
+      return;
     }
-  };
-
-  const skip = () => {
-    onFinish();
+    const next = pageIndex + 1;
+    scrollRef.current?.scrollTo({x: next * width, animated: true});
+    setPageIndex(next);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Content */}
-      <View style={styles.contentContainer}>
-        <FlatList
-          ref={flatListRef}
-          onMomentumScrollEnd={updateCurrentSlideIndex}
-          contentContainerStyle={{height: width}}
-          showsHorizontalScrollIndicator={false}
-          horizontal
-          data={slides}
-          pagingEnabled
-          renderItem={({item}) => <Slide item={item} />}
-        />
-      </View>
-
-      {/* Footer */}
-      <View style={styles.footer}>
-        {/* Indicators */}
-        <View style={styles.indicatorContainer}>
-          {slides.map((_, index) => (
-            <View
-              key={index}
-              style={[
-                styles.indicator,
-                currentSlideIndex === index && styles.indicatorActive,
-              ]}
+    <View style={styles.container}>
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        pagingEnabled
+        bounces={false}
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={onMomentumEnd}>
+        {copy.pages.map((page, index) => (
+          <View key={index} style={[styles.page, {width, height}]}>
+            <ShapePattern
+              width={patternWidth}
+              rows={TOP_ROWS[index % TOP_ROWS.length]}
+              style={[styles.topPattern, {top: insets.top}]}
             />
-          ))}
-        </View>
 
-        {/* Buttons */}
-        <View style={styles.buttonContainer}>
-          {currentSlideIndex < slides.length - 1 ? (
-            <>
-              <Pressable onPress={skip}>
-                <Text style={styles.skipButtonText}>{ui.skip}</Text>
-              </Pressable>
-              <Pressable style={styles.nextButton} onPress={goToNextSlide}>
-                <Text style={styles.nextButtonText}>{ui.next}</Text>
-              </Pressable>
-            </>
-          ) : (
-            <Pressable style={styles.startButton} onPress={goToNextSlide}>
-              <Text style={styles.startButtonText}>{ui.start}</Text>
-            </Pressable>
-          )}
-        </View>
+            <View style={styles.content}>
+              {page.image ? (
+                <ShapedImage
+                  source={page.image.source}
+                  shape={page.image.shape}
+                  width={imageWidth}
+                  height={imageWidth * page.image.ratio}
+                />
+              ) : (
+                <KuascuaLogotype width={Math.min(width * 0.46, 220)} />
+              )}
+              <Text style={styles.title} accessibilityRole="header">
+                {page.title.map((part, partIndex) => (
+                  <Text
+                    key={partIndex}
+                    style={part.light ? styles.titleLight : undefined}>
+                    {part.text}
+                  </Text>
+                ))}
+              </Text>
+              <Text style={styles.body}>{page.body}</Text>
+            </View>
+
+            <ShapePattern
+              width={patternWidth}
+              rows={BOTTOM_ROWS[index % BOTTOM_ROWS.length]}
+              style={[styles.bottomPattern, {bottom: insets.bottom}]}
+            />
+          </View>
+        ))}
+      </ScrollView>
+
+      <View
+        style={[styles.footer, {bottom: buttonBottom}]}
+        pointerEvents="box-none">
+        <Pressable
+          style={({pressed}) => [styles.button, pressed && styles.buttonPressed]}
+          onPress={onPressButton}
+          accessibilityRole="button">
+          <Text style={styles.buttonText}>
+            {pageIndex >= lastIndex ? copy.finish : copy.next}
+          </Text>
+        </Pressable>
       </View>
-    </SafeAreaView>
+    </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.palette.white,
   },
-  contentContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  slide: {
+  page: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: width,
-    paddingHorizontal: 20,
   },
-  emoji: {
-    fontSize: 100,
-    marginBottom: 20,
+  topPattern: {
+    position: 'absolute',
+    left: SIDE_PADDING,
+  },
+  bottomPattern: {
+    position: 'absolute',
+    left: SIDE_PADDING,
+  },
+  content: {
+    alignItems: 'center',
+    paddingHorizontal: 32,
+    marginTop: -40,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: colors.green.textSecondary,
+    marginTop: 32,
+    fontFamily: fonts.bold,
+    fontSize: 24,
+    lineHeight: 30,
+    color: colors.palette.black,
     textAlign: 'center',
-    marginBottom: 10,
   },
-  description: {
-    fontSize: 16,
-    color: colors.green.textPrimary,
+  titleLight: {
+    fontFamily: fonts.regular,
+  },
+  body: {
+    marginTop: 10,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.palette.black,
     textAlign: 'center',
-    lineHeight: 24,
   },
   footer: {
-    height: 150,
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 20,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
   },
-  indicatorContainer: {
-    flexDirection: 'row',
+  button: {
+    backgroundColor: colors.palette.blue,
+    width: '64%',
+    height: BUTTON_HEIGHT,
+    alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 20,
   },
-  indicator: {
-    height: 8,
-    width: 8,
-    backgroundColor: '#ccc',
-    marginHorizontal: 4,
-    borderRadius: 4,
+  buttonPressed: {
+    opacity: 0.85,
   },
-  indicatorActive: {
-    backgroundColor: colors.green.textSecondary,
-    width: 20,
-  },
-  buttonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  skipButtonText: {
-    fontSize: 16,
-    color: '#666',
-    fontWeight: 'bold',
-  },
-  nextButton: {
-    backgroundColor: colors.green.textSecondary,
-    paddingVertical: 12,
-    paddingHorizontal: 30,
-    borderRadius: 10,
-  },
-  nextButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  startButton: {
-    backgroundColor: colors.green.textSecondary,
-    paddingVertical: 15,
-    borderRadius: 10,
-    width: '100%',
-    alignItems: 'center',
-  },
-  startButtonText: {
-    color: '#fff',
+  buttonText: {
+    fontFamily: fonts.medium,
     fontSize: 18,
-    fontWeight: 'bold',
+    color: colors.palette.white,
   },
 });
 

@@ -73,7 +73,7 @@ const ProfileScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.green.background,
+    backgroundColor: colors.brand.background,
     paddingTop: 60,
     paddingHorizontal: 20,
     paddingBottom: 40,

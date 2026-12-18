@@ -1,7 +1,16 @@
-import React from 'react';
-import {Animated, ImageBackground, Pressable, Text, StyleSheet} from 'react-native';
+import React, {useState} from 'react';
+import {
+  ImageBackground,
+  LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import Svg, {Path} from 'react-native-svg';
 import {CityGuides} from '../../services/PurchasesService';
 import colors from '../../constants/colors';
+import fonts from '../../constants/typography';
 import {getCityImage} from '../../constants/cityImages';
 
 export function formatDuration(totalSeconds: number): string {
@@ -17,102 +26,182 @@ export function formatDuration(totalSeconds: number): string {
   return `${hours} h ${minutes} min`;
 }
 
+// Tarjeta de "Tus guías" (mobile.jpg, último cuadro): foto de fondo y un panel
+// crema con una de las formas de la marca (trapecio o casa, alternando),
+// con título, descripción, datos de la guía y el botón naranja "comenzar".
+
+export type GuideCardShape = 'trapezoid' | 'house';
+
+type Props = {
+  guide: CityGuides;
+  citySlug?: string;
+  shape: GuideCardShape;
+  pointsLabel: string;
+  startLabel: string;
+  onPress: () => void;
+};
+
+const PANEL_INSET = 0.07; // cuánto se angosta el trapecio arriba, por lado
+const ROOF = 22; // alto del techo de la forma "casa"
+
 function GuideCard({
   guide,
-  pointsLabel,
   citySlug,
+  shape,
+  pointsLabel,
+  startLabel,
   onPress,
-  style,
-  textOpacity,
-  height = CARD_HEIGHT,
-}: {
-  guide: CityGuides;
-  pointsLabel: string;
-  citySlug?: string;
-  onPress?: () => void;
-  style?: Animated.WithAnimatedValue<import('react-native').ViewStyle>;
-  textOpacity?: Animated.AnimatedInterpolation<number>;
-  height?: number;
-}) {
+}: Props) {
+  const [panelSize, setPanelSize] = useState({width: 0, height: 0});
   const durationSeconds = guide.points.reduce(
     (total, point) => total + (point.duration_seconds || 0),
     0,
   );
 
+  const onPanelLayout = (event: LayoutChangeEvent) => {
+    const {width, height} = event.nativeEvent.layout;
+    setPanelSize({width, height});
+  };
+
+  const {width: pw, height: ph} = panelSize;
+  const panelPath =
+    shape === 'house'
+      ? `M0,${ROOF}L${pw / 2},0L${pw},${ROOF}L${pw},${ph}L0,${ph}Z`
+      : `M${pw * PANEL_INSET},0L${pw * (1 - PANEL_INSET)},0L${pw},${ph}L0,${ph}Z`;
+
+  // El trapecio se angosta arriba: el texto deja ese margen extra.
+  const contentInset =
+    shape === 'trapezoid' ? panelSize.width * PANEL_INSET + 14 : 22;
+
   return (
-    <Animated.View style={[styles.card, {height}, style]}>
-      <Pressable style={styles.pressable} onPress={onPress}>
-        <ImageBackground
-          source={getCityImage(citySlug)}
-          style={styles.image}
-          imageStyle={styles.imageRadius}>
-          <Animated.View
-            style={[styles.overlay, {opacity: textOpacity ?? 1}]}
-          />
-          <Animated.View
-            style={[styles.textContainer, {opacity: textOpacity ?? 1}]}>
-            <Text style={styles.cardName} numberOfLines={2}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${guide.name}. ${startLabel}`}
+      style={({pressed}) => [styles.card, pressed && styles.cardPressed]}>
+      <ImageBackground
+        source={guide.imageUrl ? {uri: guide.imageUrl} : getCityImage(citySlug)}
+        style={styles.image}>
+        <View
+          style={[styles.panel, shape === 'trapezoid' && styles.panelWide]}
+          onLayout={onPanelLayout}>
+          {panelSize.width > 0 ? (
+            <Svg
+              style={StyleSheet.absoluteFill}
+              width={panelSize.width}
+              height={panelSize.height}>
+              <Path
+                d={panelPath}
+                fill={colors.palette.cream}
+              />
+            </Svg>
+          ) : null}
+
+          <View
+            style={[
+              styles.panelContent,
+              {
+                paddingTop: shape === 'house' ? ROOF + 10 : 16,
+                paddingHorizontal: contentInset,
+              },
+            ]}>
+            <Text style={styles.title} numberOfLines={2}>
               {guide.name || guide.id}
             </Text>
-            <Text style={styles.cardMeta}>
-              {guide.points.length} {pointsLabel} · {formatDuration(durationSeconds)}
+            {guide.description ? (
+              <Text style={styles.description} numberOfLines={2}>
+                {guide.description}
+              </Text>
+            ) : null}
+          </View>
+
+          <View
+            style={[
+              styles.meta,
+              {paddingHorizontal: shape === 'trapezoid' ? 22 : 16},
+            ]}>
+            <Text style={styles.metaText}>
+              {guide.points.length} {pointsLabel}
             </Text>
-          </Animated.View>
-        </ImageBackground>
-      </Pressable>
-    </Animated.View>
+            <Text style={styles.metaText}>{formatDuration(durationSeconds)}.</Text>
+            {guide.category ? (
+              <Text style={styles.metaText} numberOfLines={1}>
+                {guide.category}.
+              </Text>
+            ) : null}
+          </View>
+
+          <View style={styles.startBar}>
+            <Text style={styles.startText}>{startLabel}</Text>
+          </View>
+        </View>
+      </ImageBackground>
+    </Pressable>
   );
 }
-export default GuideCard;
 
-export const CARD_HEIGHT = 170;
-export const CARD_RADIUS = 20;
-// Banda oscura del pie de la card. Es un alto fijo (no un %) para que el
-// caption se vea igual sin importar qué tan alta sea la card.
-const CAPTION_HEIGHT = 120;
+export default GuideCard;
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: CARD_RADIUS,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 4},
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 6,
+    width: '100%',
+    aspectRatio: 1.18,
+    backgroundColor: colors.palette.black,
+    overflow: 'hidden',
   },
-  pressable: {
-    flex: 1,
+  cardPressed: {
+    opacity: 0.92,
   },
   image: {
     flex: 1,
     justifyContent: 'flex-end',
+    alignItems: 'center',
   },
-  imageRadius: {
-    borderRadius: CARD_RADIUS,
-    backgroundColor: colors.green.background,
+  panel: {
+    width: '86%',
+    marginBottom: '6%',
   },
-  overlay: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: CAPTION_HEIGHT,
-    borderBottomLeftRadius: CARD_RADIUS,
-    borderBottomRightRadius: CARD_RADIUS,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+  panelWide: {
+    width: '94%',
   },
-  textContainer: {
-    padding: 18,
+  panelContent: {
     gap: 6,
   },
-  cardName: {
-    fontSize: 19,
-    fontWeight: 'bold',
-    color: colors.white.primary,
-    lineHeight: 24,
+  title: {
+    fontFamily: fonts.semiBold,
+    fontSize: 20,
+    lineHeight: 22,
+    color: colors.palette.blue,
   },
-  cardMeta: {
+  description: {
+    fontFamily: fonts.regular,
     fontSize: 13,
-    color: 'rgba(255,255,255,0.85)',
+    lineHeight: 17,
+    color: colors.palette.black,
+  },
+  meta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 18,
+    marginBottom: 8,
+    gap: 8,
+  },
+  metaText: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.palette.black,
+    flexShrink: 1,
+  },
+  startBar: {
+    height: 40,
+    backgroundColor: colors.palette.orange,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  startText: {
+    fontFamily: fonts.medium,
+    fontSize: 18,
+    color: colors.palette.white,
   },
 });

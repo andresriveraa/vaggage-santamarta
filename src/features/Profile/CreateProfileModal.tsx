@@ -103,7 +103,7 @@ const CreateProfileModal = ({onCreated}: Props) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.green.background,
+    backgroundColor: colors.brand.background,
     paddingTop: 80,
     paddingHorizontal: 24,
   },
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     marginTop: 32,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.green.primary,
+    backgroundColor: colors.brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   submitText: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.green.background,
+    color: colors.brand.background,
   },
 });
 

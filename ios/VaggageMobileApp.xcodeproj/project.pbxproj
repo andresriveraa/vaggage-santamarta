@@ -20,6 +20,10 @@
 		742BBCF32D23A86E00AA1706 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 742BBCF22D23A86E00AA1706 /* GoogleService-Info.plist */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		B64A6AB29440E670D43EBF14 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
+		4B5A1F102F00000000C0FFEE /* GoogleSansFlex-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4B5A1F002F00000000C0FFEE /* GoogleSansFlex-Regular.ttf */; };
+		4B5A1F112F00000000C0FFEE /* GoogleSansFlex-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4B5A1F012F00000000C0FFEE /* GoogleSansFlex-Medium.ttf */; };
+		4B5A1F122F00000000C0FFEE /* GoogleSansFlex-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4B5A1F022F00000000C0FFEE /* GoogleSansFlex-SemiBold.ttf */; };
+		4B5A1F132F00000000C0FFEE /* GoogleSansFlex-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4B5A1F032F00000000C0FFEE /* GoogleSansFlex-Bold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -54,6 +58,10 @@
 		8E93809EF61FB98331A7C112 /* Pods-VaggageMobileApp-VaggageMobileAppTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-VaggageMobileApp-VaggageMobileAppTests.debug.xcconfig"; path = "Target Support Files/Pods-VaggageMobileApp-VaggageMobileAppTests/Pods-VaggageMobileApp-VaggageMobileAppTests.debug.xcconfig"; sourceTree = "<group>"; };
 		B4B9B2173325A2C5C7CF7772 /* Pods-VaggageMobileApp-VaggageMobileAppTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-VaggageMobileApp-VaggageMobileAppTests.release.xcconfig"; path = "Target Support Files/Pods-VaggageMobileApp-VaggageMobileAppTests/Pods-VaggageMobileApp-VaggageMobileAppTests.release.xcconfig"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		4B5A1F002F00000000C0FFEE /* GoogleSansFlex-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "GoogleSansFlex-Regular.ttf"; path = "../assets/fonts/GoogleSansFlex-Regular.ttf"; sourceTree = "<group>"; };
+		4B5A1F012F00000000C0FFEE /* GoogleSansFlex-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "GoogleSansFlex-Medium.ttf"; path = "../assets/fonts/GoogleSansFlex-Medium.ttf"; sourceTree = "<group>"; };
+		4B5A1F022F00000000C0FFEE /* GoogleSansFlex-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "GoogleSansFlex-SemiBold.ttf"; path = "../assets/fonts/GoogleSansFlex-SemiBold.ttf"; sourceTree = "<group>"; };
+		4B5A1F032F00000000C0FFEE /* GoogleSansFlex-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "GoogleSansFlex-Bold.ttf"; path = "../assets/fonts/GoogleSansFlex-Bold.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -135,6 +143,7 @@
 				742311D32EF2FDBA004A87F0 /* audio1.mp3 */,
 				742311D02EF2FD4A004A87F0 /* car.wav */,
 				13B07FAE1A68108700A75B9A /* VaggageMobileApp */,
+				4B5A1F202F00000000C0FFEE /* Fonts */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				00E356EF1AD99517003FC87E /* VaggageMobileAppTests */,
 				83CBBA001A601CBA00E9B192 /* Products */,
@@ -165,6 +174,17 @@
 				B4B9B2173325A2C5C7CF7772 /* Pods-VaggageMobileApp-VaggageMobileAppTests.release.xcconfig */,
 			);
 			path = Pods;
+			sourceTree = "<group>";
+		};
+		4B5A1F202F00000000C0FFEE /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				4B5A1F002F00000000C0FFEE /* GoogleSansFlex-Regular.ttf */,
+				4B5A1F012F00000000C0FFEE /* GoogleSansFlex-Medium.ttf */,
+				4B5A1F022F00000000C0FFEE /* GoogleSansFlex-SemiBold.ttf */,
+				4B5A1F032F00000000C0FFEE /* GoogleSansFlex-Bold.ttf */,
+			);
+			name = Fonts;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -272,6 +292,10 @@
 				742311D42EF2FDBA004A87F0 /* audio1.mp3 in Resources */,
 				742BBCF32D23A86E00AA1706 /* GoogleService-Info.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				4B5A1F102F00000000C0FFEE /* GoogleSansFlex-Regular.ttf in Resources */,
+				4B5A1F112F00000000C0FFEE /* GoogleSansFlex-Medium.ttf in Resources */,
+				4B5A1F122F00000000C0FFEE /* GoogleSansFlex-SemiBold.ttf in Resources */,
+				4B5A1F132F00000000C0FFEE /* GoogleSansFlex-Bold.ttf in Resources */,
 				B64A6AB29440E670D43EBF14 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
