@@ -88,8 +88,19 @@ RCT_EXPORT_METHOD(open:(NSString *)url
   // They will be passed down to the ViewController used by React Native.
   self.initialProps = @{};
   self.dependencyProvider = [RCTAppDependencyProvider new];
+  // The window is created per scene in SceneDelegate (UIScene life cycle is
+  // mandatory when building with the iOS 27 SDK).
+  self.automaticallyLoadReactNativeWindow = NO;
 
   return [super application:application didFinishLaunchingWithOptions:launchOptions];
+}
+
+- (UISceneConfiguration *)application:(UIApplication *)application
+    configurationForConnectingSceneSession:(UISceneSession *)connectingSceneSession
+                                   options:(UISceneConnectionOptions *)options
+{
+  return [[UISceneConfiguration alloc] initWithName:@"Default Configuration"
+                                        sessionRole:connectingSceneSession.role];
 }
 
 - (BOOL)application:(UIApplication *)application
@@ -111,6 +122,46 @@ RCT_EXPORT_METHOD(open:(NSString *)url
 #else
   return [[NSBundle mainBundle] URLForResource:@"main" withExtension:@"jsbundle"];
 #endif
+}
+
+@end
+
+@interface SceneDelegate : UIResponder <UIWindowSceneDelegate>
+@property (nonatomic, strong) UIWindow *window;
+@end
+
+@implementation SceneDelegate
+
+- (void)scene:(UIScene *)scene
+    willConnectToSession:(UISceneSession *)session
+                 options:(UISceneConnectionOptions *)connectionOptions
+{
+  if (![scene isKindOfClass:[UIWindowScene class]]) {
+    return;
+  }
+  AppDelegate *appDelegate = (AppDelegate *)RCTSharedApplication().delegate;
+
+  // With scenes, a URL that cold-starts the app arrives here instead of in
+  // launchOptions; pass it along so Linking.getInitialURL() still sees it.
+  NSMutableDictionary *launchOptions = [NSMutableDictionary dictionary];
+  NSURL *initialURL = connectionOptions.URLContexts.anyObject.URL;
+  if (initialURL != nil) {
+    launchOptions[UIApplicationLaunchOptionsURLKey] = initialURL;
+  }
+
+  self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
+  appDelegate.window = self.window;
+  [appDelegate.reactNativeFactory startReactNativeWithModuleName:appDelegate.moduleName
+                                                        inWindow:self.window
+                                               initialProperties:appDelegate.initialProps
+                                                   launchOptions:launchOptions];
+}
+
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts
+{
+  for (UIOpenURLContext *context in URLContexts) {
+    [RCTLinkingManager application:RCTSharedApplication() openURL:context.URL options:@{}];
+  }
 }
 
 @end
