@@ -72,6 +72,18 @@ def enableProguardInReleaseBuilds = true
  */
 def jscFlavor = 'org.webkit:android-jsc:+'
 
+/**
+ * Firma de release: las cuatro propiedades deben existir (en
+ * ~/.gradle/gradle.properties o con -P en la línea de comandos).
+ */
+def releaseSigningProps = [
+    'KUASCUA_UPLOAD_STORE_FILE',
+    'KUASCUA_UPLOAD_STORE_PASSWORD',
+    'KUASCUA_UPLOAD_KEY_ALIAS',
+    'KUASCUA_UPLOAD_KEY_PASSWORD',
+]
+def hasReleaseSigning = releaseSigningProps.every { project.hasProperty(it) }
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -102,15 +114,25 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // Upload key de Google Play. La ruta y las contraseñas NO van en el
+        // repo: se leen de ~/.gradle/gradle.properties (ver README).
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(KUASCUA_UPLOAD_STORE_FILE)
+                storePassword KUASCUA_UPLOAD_STORE_PASSWORD
+                keyAlias KUASCUA_UPLOAD_KEY_ALIAS
+                keyPassword KUASCUA_UPLOAD_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Firmado con la upload key; sin ella el build de release falla
+            // (ver la verificación al final del archivo), nunca con debug.
+            signingConfig hasReleaseSigning ? signingConfigs.release : null
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
@@ -131,5 +153,22 @@ dependencies {
         implementation("com.facebook.react:hermes-android")
     } else {
         implementation jscFlavor
+    }
+}
+
+// Un AAB/APK de release firmado con la llave de debug es rechazado por Google
+// Play. Si falta la upload key, se detiene el build con un mensaje claro en
+// lugar de firmar con debug en silencio.
+gradle.taskGraph.whenReady { graph ->
+    def buildsRelease = graph.allTasks.any { task ->
+        task.project == project && task.name ==~ /(bundle|assemble|package)Release/
+    }
+    if (buildsRelease && !hasReleaseSigning) {
+        def missing = releaseSigningProps.findAll { !project.hasProperty(it) }
+        throw new GradleException(
+            "Falta la upload key para firmar el release de Android. " +
+            "Agrega a ~/.gradle/gradle.properties: ${missing.join(', ')}. " +
+            "Instrucciones en README.md, sección 'Publicar en Google Play'."
+        )
     }
 }
