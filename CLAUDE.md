@@ -39,7 +39,9 @@ There is only one test file (`__tests__/App.test.tsx`), a smoke render of `App`.
 
 ### Environment variables
 
-Build-time config is injected via `react-native-dotenv` (`babel.config.js` plugin) from a git-ignored `.env` file at the repo root, typed in `src/types/env.d.ts` and imported as `import {X} from '@env'`. Required keys: `AIRTABLE_ACCESS_TOKEN`, `GOOGLE_IOS_ID_CLIENT`, `GOOGLE_IOS_URL_SCHEMA`. Changes to `.env` require a Metro restart (cache reset: `npm start -- --reset-cache`).
+Build-time config is injected via `react-native-dotenv` (`babel.config.js` plugin) from a git-ignored `.env` file at the repo root, typed in `src/types/env.d.ts` and imported as `import {X} from '@env'`. Required keys: `AIRTABLE_ACCESS_TOKEN`, `GOOGLE_IOS_ID_CLIENT`, `GOOGLE_IOS_URL_SCHEMA`.
+
+Walking navigation ("Guíame aquí") also needs `GOOGLE_ROUTES_API_KEY` (Google Routes API, restricted by API) in `.env`, plus a Maps SDK key: Android reads the Gradle property `GOOGLE_MAPS_API_KEY`; iOS reads the `GOOGLE_MAPS_API_KEY` build setting through `GMSApiKey` in `Info.plist`. Route logic lives in `src/services/navigation/` and `src/hooks/useWalkingNavigation.ts`. Changes to `.env` require a Metro restart (cache reset: `npm start -- --reset-cache`).
 
 ## Architecture
 

@@ -30,6 +30,10 @@ target 'VaggageMobileApp' do
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
 
+  # Google Maps en iOS (react-native-maps con provider="google"): la ruta a pie
+  # viene de Google Routes y sus términos exigen mostrarla sobre un mapa de Google.
+  pod 'react-native-google-maps', :path => '../node_modules/react-native-maps'
+
   target 'VaggageMobileAppTests' do
     inherit! :complete
     # Pods for testing
@@ -43,5 +47,17 @@ target 'VaggageMobileApp' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # Xcode 27 rechaza targets con deployment target menor a 15.0. Algunos pods
+    # (bundles de recursos de react-native-maps, AsyncStorage, SVG) traen 11–13:
+    # se alinean con el mínimo de la app.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |build_config|
+        current = build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if current.nil? || Gem::Version.new(current) < Gem::Version.new('16.0')
+          build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
+        end
+      end
+    end
   end
 end

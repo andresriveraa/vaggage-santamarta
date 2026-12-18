@@ -6,6 +6,7 @@
 #import <React/RCTBridgeModule.h>
 #import <React/RCTUtils.h>
 #import <AuthenticationServices/AuthenticationServices.h>
+#import <GoogleMaps/GoogleMaps.h>
 
 // Runs OAuth inside ASWebAuthenticationSession and hands the callback URL
 // straight back to JS. Opening Safari with Linking.openURL depends on Safari
@@ -76,6 +77,12 @@ RCT_EXPORT_METHOD(open:(NSString *)url
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
+  // Clave de Maps SDK for iOS: viene del build setting GOOGLE_MAPS_API_KEY a
+  // través de la entrada GMSApiKey del Info.plist, para no versionarla.
+  NSString *mapsApiKey = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"GMSApiKey"];
+  if (mapsApiKey.length > 0) {
+    [GMSServices provideAPIKey:mapsApiKey];
+  }
   self.moduleName = @"VaggageMobileApp";
   // You can add your custom initial props in the dictionary below.
   // They will be passed down to the ViewController used by React Native.

@@ -1355,6 +1355,11 @@
     "@jridgewell/resolve-uri" "^3.0.3"
     "@jridgewell/sourcemap-codec" "^1.4.10"
 
+"@mhpdev/react-native-speech@^1.4.4":
+  version "1.4.4"
+  resolved "https://registry.npmjs.org/@mhpdev/react-native-speech/-/react-native-speech-1.4.4.tgz"
+  integrity sha512-hFrc69GP9hSn+erOkmfSP1imKBXNt7Ouctja2G2n/yEwUImSI+93+LpZfCaK04d/FI/ldPZCw6duY9kOreVZ7Q==
+
 "@nicolo-ribaudo/eslint-scope-5-internals@5.1.1-v1":
   version "5.1.1-v1"
   resolved "https://registry.npmjs.org/@nicolo-ribaudo/eslint-scope-5-internals/-/eslint-scope-5-internals-5.1.1-v1.tgz"
