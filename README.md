@@ -64,6 +64,48 @@ You've successfully run and modified your React Native App. :partying_face:
 - If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
 - If you're curious to learn more about React Native, check out the [Introduction to React Native](https://reactnative.dev/docs/getting-started).
 
+# Publicar en Google Play
+
+El build de release de Android se firma con la **upload key** de Google Play. El
+keystore y sus contraseñas nunca van en el repo (`*.keystore` está en
+`.gitignore`); Gradle los lee de `~/.gradle/gradle.properties`. Si falta alguna
+de las cuatro propiedades, `bundleRelease`/`assembleRelease` se detienen con un
+error en lugar de firmar con la llave de debug, que Google Play rechaza.
+
+1. Ten el keystore de la upload key fuera del repo, por ejemplo
+   `~/keys/kuascua-upload.keystore`. Si no existe aún (o perdiste la anterior),
+   créalo así y guarda las contraseñas en un gestor de contraseñas:
+
+   ```sh
+   keytool -genkeypair -v -storetype PKCS12 \
+     -keystore ~/keys/kuascua-upload.keystore \
+     -alias kuascua-upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+   Con una llave nueva para una app ya publicada, primero pide en Play Console
+   *Configuración > Integridad de la app > Restablecer la clave de subida* y
+   sube el certificado (`keytool -export -rfc -keystore ... -alias kuascua-upload -file upload_certificate.pem`).
+
+2. Agrega a `~/.gradle/gradle.properties` (en tu usuario, no en `android/`):
+
+   ```properties
+   KUASCUA_UPLOAD_STORE_FILE=/Users/<tu-usuario>/keys/kuascua-upload.keystore
+   KUASCUA_UPLOAD_STORE_PASSWORD=********
+   KUASCUA_UPLOAD_KEY_ALIAS=kuascua-upload
+   KUASCUA_UPLOAD_KEY_PASSWORD=********
+   ```
+
+3. Sube `versionCode` y `versionName` en `android/app/build.gradle` y genera el
+   bundle:
+
+   ```sh
+   cd android && ./gradlew bundleRelease
+   ```
+
+   El archivo queda en `android/app/build/outputs/bundle/release/app-release.aab`.
+   Para confirmar con qué llave quedó firmado:
+   `keytool -printcert -jarfile android/app/build/outputs/bundle/release/app-release.aab`.
+
 # Troubleshooting
 
 If you can't get this to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
